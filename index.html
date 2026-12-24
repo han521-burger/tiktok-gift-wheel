@@ -673,7 +673,7 @@
           <div class="thumb">${item.img ? `<img src="${item.img}" alt="">` : (item.emoji || '🎁')}</div>
           <div class="item-meta">
             <div class="item-title">${escapeHtml(item.name)}</div>
-            <div class="item-sub"><span class="coin-tag">${Number(item.coins).toLocaleString()} Coins</span> · 权重 ${item.weight || 1}</div>
+            <div class="item-sub"><span class="coin-tag">${Number(item.coins).toLocaleString()} Coins</span></div>
           </div>
           <div class="item-actions">
             <button class="btn btn-sm" data-act="img" data-id="${item.id}">传图</button>
@@ -777,8 +777,6 @@
         const nc = prompt(`修改「${item.name}」的 Coin 数量：`, item.coins);
         if (nc !== null) {
           item.coins = Math.max(0, Number(nc) || 0);
-          const nw = prompt(`修改「${item.name}」的权重（数字越大越容易抽中）：`, item.weight || 1);
-          if (nw !== null) item.weight = Math.max(0.1, Number(nw) || 1);
           pushState();
         }
       } else if (btn.dataset.act === 'del') {
