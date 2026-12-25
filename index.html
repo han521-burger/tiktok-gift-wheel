@@ -132,6 +132,7 @@
     .item-title{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .item-sub{font-size:12.5px;color:var(--muted);margin-top:4px}
     .coin-tag{color:var(--gold);font-weight:750}
+    .prob-tag{color:var(--cyan);font-weight:750}
     .item-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
     .btn-sm{padding:7px 10px;font-size:12px;border-radius:9px}
     .add-box{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);
@@ -666,18 +667,20 @@
       // 渲染礼物列表
       const giftList = document.getElementById('giftList');
       giftList.innerHTML = '';
+      const totalWeight = state.items.reduce((sum, it) => sum + Math.max(0.1, Number(it.weight) || 1), 0);
       state.items.forEach((item, idx) => {
+        const prob = (Math.max(0.1, Number(item.weight) || 1) / totalWeight * 100).toFixed(1);
         const row = document.createElement('div');
         row.className = 'item-row';
         row.innerHTML = `
           <div class="thumb">${item.img ? `<img src="${item.img}" alt="">` : (item.emoji || '🎁')}</div>
           <div class="item-meta">
             <div class="item-title">${escapeHtml(item.name)}</div>
-            <div class="item-sub"><span class="coin-tag">${Number(item.coins).toLocaleString()} Coins</span></div>
+            <div class="item-sub"><span class="coin-tag">${Number(item.coins).toLocaleString()} Coins</span> · 概率 <span class="prob-tag">${prob}%</span></div>
           </div>
           <div class="item-actions">
             <button class="btn btn-sm" data-act="img" data-id="${item.id}">传图</button>
-            <button class="btn btn-sm" data-act="edit" data-id="${item.id}">改价</button>
+            <button class="btn btn-sm" data-act="edit" data-id="${item.id}">编辑</button>
             <button class="btn btn-sm btn-danger" data-act="del" data-id="${item.id}">删</button>
           </div>
         `;
@@ -775,10 +778,16 @@
         document.getElementById('hiddenFileInput').click();
       } else if (btn.dataset.act === 'edit') {
         const nc = prompt(`修改「${item.name}」的 Coin 数量：`, item.coins);
-        if (nc !== null) {
-          item.coins = Math.max(0, Number(nc) || 0);
-          pushState();
+        if (nc === null) return;
+        item.coins = Math.max(0, Number(nc) || 0);
+        const othersWeight = state.items.filter(x => x.id !== item.id).reduce((sum, it) => sum + Math.max(0.1, Number(it.weight) || 1), 0);
+        const curProb = (Math.max(0.1, Number(item.weight) || 1) / (othersWeight + Math.max(0.1, Number(item.weight) || 1)) * 100).toFixed(1);
+        const np = prompt(`修改「${item.name}」的概率 %（0-100，其他项目不变，概率会自动重新计算；留空不改）：`, curProb);
+        if (np !== null && np.trim() !== '') {
+          const pct = Math.min(99.9, Math.max(0.1, Number(np) || 0));
+          if (pct > 0) item.weight = Math.max(0.01, othersWeight * pct / (100 - pct));
         }
+        pushState();
       } else if (btn.dataset.act === 'del') {
         if (state.items.length <= 2) return alert('至少保留 2 个转盘项目');
         state.items = state.items.filter(x => x.id !== id);
