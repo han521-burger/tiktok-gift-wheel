@@ -281,6 +281,21 @@
     </div>
   </div>
 
+  <div class="modal-mask hidden" id="editModal">
+    <div class="modal">
+      <h2 id="editTitle">编辑</h2>
+      <label style="display:block;text-align:left;font-size:13px;margin:10px 0 6px">Coins 价格</label>
+      <input type="number" id="editCoins" min="0" step="1" />
+      <label style="display:block;text-align:left;font-size:13px;margin:14px 0 6px">概率 %（0-100）</label>
+      <input type="number" id="editProb" min="0.1" max="99.9" step="0.1" />
+      <p style="margin-top:10px">改概率后，其他项目概率会自动重新计算，总和 100%。</p>
+      <div class="modal-btns">
+        <button class="btn" id="cancelEditBtn">取消</button>
+        <button class="btn btn-cyan" id="saveEditBtn">保存</button>
+      </div>
+    </div>
+  </div>
+
   <input type="file" id="hiddenFileInput" accept="image/*" class="hidden" />
 
   <script>
@@ -308,6 +323,7 @@
     let spinning = false;
     let muted = false;
     let editingImgId = null;
+    let editingItemId = null;
 
     // 房间与 PeerJS 实时同步
     const params = new URLSearchParams(location.search);
@@ -777,22 +793,31 @@
         editingImgId = id;
         document.getElementById('hiddenFileInput').click();
       } else if (btn.dataset.act === 'edit') {
-        const nc = prompt(`修改「${item.name}」的 Coin 数量：`, item.coins);
-        if (nc === null) return;
-        item.coins = Math.max(0, Number(nc) || 0);
+        editingItemId = item.id;
         const othersWeight = state.items.filter(x => x.id !== item.id).reduce((sum, it) => sum + Math.max(0.1, Number(it.weight) || 1), 0);
         const curProb = (Math.max(0.1, Number(item.weight) || 1) / (othersWeight + Math.max(0.1, Number(item.weight) || 1)) * 100).toFixed(1);
-        const np = prompt(`修改「${item.name}」的概率 %（0-100，其他项目不变，概率会自动重新计算；留空不改）：`, curProb);
-        if (np !== null && np.trim() !== '') {
-          const pct = Math.min(99.9, Math.max(0.1, Number(np) || 0));
-          if (pct > 0) item.weight = Math.max(0.01, othersWeight * pct / (100 - pct));
-        }
-        pushState();
+        document.getElementById('editTitle').textContent = '编辑「' + item.name + '」';
+        document.getElementById('editCoins').value = item.coins;
+        document.getElementById('editProb').value = curProb;
+        document.getElementById('editModal').classList.remove('hidden');
       } else if (btn.dataset.act === 'del') {
         if (state.items.length <= 2) return alert('至少保留 2 个转盘项目');
         state.items = state.items.filter(x => x.id !== id);
         pushState();
       }
+    };
+
+
+    document.getElementById('cancelEditBtn').onclick = () => document.getElementById('editModal').classList.add('hidden');
+    document.getElementById('saveEditBtn').onclick = () => {
+      const item = state.items.find(x => x.id === editingItemId);
+      if (!item) return;
+      item.coins = Math.max(0, Number(document.getElementById('editCoins').value) || 0);
+      const pct = Math.min(99.9, Math.max(0.1, Number(document.getElementById('editProb').value) || 0));
+      const othersWeight = state.items.filter(x => x.id !== item.id).reduce((sum, it) => sum + Math.max(0.1, Number(it.weight) || 1), 0);
+      if (pct > 0 && othersWeight > 0) item.weight = Math.max(0.01, othersWeight * pct / (100 - pct));
+      document.getElementById('editModal').classList.add('hidden');
+      pushState();
     };
 
     document.getElementById('hiddenFileInput').onchange = async (e) => {
